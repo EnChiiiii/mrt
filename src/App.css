@@ -72,12 +72,12 @@
   display: block;
 }
 
-.line-BL { --line: var(--c-BL); --on-line: #fff; }
-.line-BR { --line: var(--c-BR); --on-line: #fff; }
-.line-G { --line: var(--c-G); --on-line: #fff; }
-.line-O { --line: var(--c-O); --on-line: #1b1400; }
-.line-R { --line: var(--c-R); --on-line: #fff; }
-.line-Y { --line: var(--c-Y); --on-line: #1b1400; }
+.line-BL { --line: var(--c-BL); --on-line: var(--on-BL); }
+.line-BR { --line: var(--c-BR); --on-line: var(--on-BR); }
+.line-G { --line: var(--c-G); --on-line: var(--on-G); }
+.line-O { --line: var(--c-O); --on-line: var(--on-O); }
+.line-R { --line: var(--c-R); --on-line: var(--on-R); }
+.line-Y { --line: var(--c-Y); --on-line: var(--on-Y); }
 
 .route {
   fill: none;
@@ -506,7 +506,7 @@
   color: var(--muted);
 }
 .icon-btn--on {
-  color: #d99a00;
+  color: var(--star);
 }
 
 .segmented {

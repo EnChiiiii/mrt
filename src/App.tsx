@@ -35,6 +35,22 @@ function useJson<T>(file: string): LoadState<T> {
   return state
 }
 
+/** 是否有網路（離線時顯示提示；資料仍可用手機裡存下的版本） */
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+  return online
+}
+
 /** 每分鐘更新一次「現在」，讓下一班車、末班倒數跟著變。 */
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date())
@@ -94,6 +110,7 @@ function Main({
     return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : []
   })
   const now = useNow()
+  const online = useOnline()
   const [dense, setDense] = useState(false)
 
   const station = originId ? network.stations.find((s) => s.id === originId) ?? null : null
@@ -178,6 +195,11 @@ function Main({
               <span>
                 從<strong>{station.nameZh}</strong>出發，各站數字為分鐘數（估計）
               </span>
+            </p>
+          )}
+          {!online && (
+            <p className="map-hint" role="status">
+              離線中：顯示上次存下的時刻表
             </p>
           )}
           {dense && <p className="map-hint">車站太密時，點一下會先放大</p>}

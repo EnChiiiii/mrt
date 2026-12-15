@@ -108,7 +108,7 @@ export function StationPanel(props: Props) {
 
       <footer className="panel__footer">
         <p>
-          資料日期：{schedule?.dataDate ?? '無資料'}（來源：TDX 運輸資料流通服務）
+          資料日期：{schedule?.dataDate ?? '無資料'}（資料來源：交通部運輸資料流通服務平臺 TDX）
         </p>
         <p>國定假日、跨年等特殊班次以營運單位公告為準。</p>
         {props.holidayNote && <p>{props.holidayNote}</p>}

@@ -25,6 +25,15 @@
   --c-O: #f5a818;
   --c-R: #d90023;
   --c-Y: #fedb00;
+  /* 路線色上的文字：選對比較高的（WCAG 4.5:1 以上） */
+  --on-BL: #fff;
+  --on-BR: #1b1400;
+  --on-G: #fff;
+  --on-O: #1b1400;
+  --on-R: #fff;
+  --on-Y: #1b1400;
+  /* 已釘選的星號（圖示對比 3:1 以上） */
+  --star: #b07800;
 
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
@@ -61,6 +70,11 @@
     --c-BR: #d39a4a;
     --c-G: #35b077;
     --c-R: #ff4d61;
+    --on-BL: #1b1400;
+    --on-BR: #1b1400;
+    --on-G: #1b1400;
+    --on-R: #1b1400;
+    --star: #f5b70a;
   }
 }
 

@@ -13,7 +13,8 @@
     "inspect-data": "node scripts/inspect-raw.ts",
     "dev:phone": "vite --host",
     "convert-data": "node scripts/convert.ts",
-    "update-data": "node scripts/download.ts --force && node scripts/convert.ts"
+    "update-data": "node scripts/download.ts --force && node scripts/convert.ts",
+    "check-secrets": "node scripts/check-secrets.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
