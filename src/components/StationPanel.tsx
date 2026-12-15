@@ -12,7 +12,10 @@ interface Props {
   dayType: DayTypeId
   todayType: DayTypeId
   onDayTypeChange: (d: DayTypeId) => void
-  schedule: LineSchedule
+  /** null：時刻表還在載入或載入失敗 */
+  schedule: LineSchedule | null
+  scheduleError: string | null
+  holidayNote: string | null
   travel: TravelResult[]
   pinned: boolean
   onTogglePin: () => void
@@ -87,6 +90,48 @@ export function StationPanel(props: Props) {
         ))}
       </header>
 
+      {!schedule ? (
+        props.scheduleError ? (
+          <p className="nodata" role="alert">
+            無法載入時刻表（{props.scheduleError}）。請檢查網路後重新整理。
+          </p>
+        ) : (
+          <p className="nodata" role="status">
+            正在載入時刻表…
+          </p>
+        )
+      ) : (
+        <ScheduleSections schedule={schedule} dayType={dayType} todayType={todayType} isToday={isToday} onDayTypeChange={props.onDayTypeChange} />
+      )}
+
+      <TravelList network={network} travel={props.travel} />
+
+      <footer className="panel__footer">
+        <p>
+          資料日期：{schedule?.dataDate ?? '無資料'}（來源：TDX 運輸資料流通服務）
+        </p>
+        <p>國定假日、跨年等特殊班次以營運單位公告為準。</p>
+        {props.holidayNote && <p>{props.holidayNote}</p>}
+      </footer>
+    </div>
+  )
+}
+
+function ScheduleSections({
+  schedule,
+  dayType,
+  todayType,
+  isToday,
+  onDayTypeChange,
+}: {
+  schedule: LineSchedule
+  dayType: DayTypeId
+  todayType: DayTypeId
+  isToday: boolean
+  onDayTypeChange: (d: DayTypeId) => void
+}) {
+  return (
+    <>
       <div className="segmented" role="radiogroup" aria-label="班表">
         {schedule.dayTypes.map((d) => (
           <button
@@ -95,7 +140,7 @@ export function StationPanel(props: Props) {
             role="radio"
             aria-checked={d === dayType}
             className={`segmented__item ${d === dayType ? 'segmented__item--on' : ''}`}
-            onClick={() => props.onDayTypeChange(d)}
+            onClick={() => onDayTypeChange(d)}
           >
             {DAY_TYPE_LABEL[d]}
             {d === todayType && <span className="segmented__today">今天</span>}
@@ -118,14 +163,7 @@ export function StationPanel(props: Props) {
           <NoData />
         </Section>
       )}
-
-      <TravelList network={network} travel={props.travel} />
-
-      <footer className="panel__footer">
-        <p>資料日期：{schedule.dataDate ?? '無資料'}（來源：TDX 運輸資料流通服務）</p>
-        <p>國定假日、跨年等特殊班次以營運單位公告為準。</p>
-      </footer>
-    </div>
+    </>
   )
 }
 

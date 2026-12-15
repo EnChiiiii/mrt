@@ -39,6 +39,24 @@ export const DATASETS = [
 /** 跨系統共站資料只接受合併代碼 TRTC_NTMC（實測 TRTC、NTMC 單獨查詢會回 400）。 */
 const SHARED_DATASETS = [{ system: 'TRTC_NTMC', dataset: 'TransferStations' }] as const
 
+/**
+ * 國定假日：行政院人事行政總處「中華民國政府行政機關辦公日曆表」（政府資料開放平台 資料集 14718）
+ * https://data.gov.tw/dataset/14718
+ * 新年度的日曆公布後，把網址加到這裡（網址取自上面資料集頁面的 CSV 下載連結）。
+ */
+export const HOLIDAY_SOURCES = [
+  {
+    year: 2026,
+    title: '115年中華民國政府行政機關辦公日曆表',
+    url: 'https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202506/a52331bd-a189-466b-b0f0-cae3062bbf74.csv&nfix=&name=115%e5%b9%b4%e4%b8%ad%e8%8f%af%e6%b0%91%e5%9c%8b%e6%94%bf%e5%ba%9c%e8%a1%8c%e6%94%bf%e6%a9%9f%e9%97%9c%e8%be%a6%e5%85%ac%e6%97%a5%e6%9b%86%e8%a1%a8.csv',
+  },
+  {
+    year: 2027,
+    title: '116年中華民國政府行政機關辦公日曆表',
+    url: 'https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202607/f538b1ff-ba60-4c63-9477-10db8e6612d1.csv&nfix=&name=116%e5%b9%b4%e4%b8%ad%e8%8f%af%e6%b0%91%e5%9c%8b%e6%94%bf%e5%ba%9c%e8%a1%8c%e6%94%bf%e6%a9%9f%e9%97%9c%e8%be%a6%e5%85%ac%e6%97%a5%e6%9b%86%e8%a1%a8_utf8bom.csv',
+  },
+]
+
 const PAGE_SIZE = 1000
 const REQUEST_GAP_MS = 2000 // 每個請求之間的間隔
 const MAX_RETRIES = 5
@@ -147,6 +165,24 @@ async function main() {
       failures.push(`${system}/${dataset}`)
       console.error(`失敗 ${system}/${dataset}：${(err as Error).message}`)
     }
+  }
+
+  // 國定假日（公開資料，不需要金鑰）
+  mkdirSync(join(RAW_DIR, 'holidays'), { recursive: true })
+  for (const h of HOLIDAY_SOURCES) {
+    const file = join(RAW_DIR, 'holidays', `${h.year}.csv`)
+    if (existsSync(file) && !force) {
+      console.log(`略過（已存在）holidays/${h.year}`)
+      continue
+    }
+    const res = await fetch(h.url)
+    if (!res.ok) {
+      failures.push(`holidays/${h.year}`)
+      console.error(`失敗 holidays/${h.year}：HTTP ${res.status}`)
+      continue
+    }
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()))
+    console.log(`完成 holidays/${h.year}`)
   }
 
   if (failures.length) {

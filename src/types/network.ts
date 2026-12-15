@@ -19,6 +19,10 @@ export interface NetworkRoute {
   stationCodes: string[]
   /** full：全程；shortTurn：區間車（是另一條行駛路線的一段）；branch：支線 */
   kind: 'full' | 'shortTurn' | 'branch'
+  /** 相鄰兩站的行駛時間（秒），長度 = 站數 − 1。區間車沒有（用全程的） */
+  runSeconds?: number[]
+  /** 各站停靠時間（秒），長度 = 站數。只在列車通過中途站時計入 */
+  dwellSeconds?: number[]
 }
 
 export interface NetworkStation {

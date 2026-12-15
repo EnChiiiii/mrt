@@ -45,9 +45,18 @@ describe('pickDayType', () => {
     expect(pickDayType({ date: '2026-12-19', weekday: 6 }, [...three])).toBe('saturday')
     expect(pickDayType({ date: '2026-12-20', weekday: 0 }, [...three])).toBe('sunday')
   })
-  it('國定假日', () => {
-    const holidays = new Set(['2026-12-25']) // 測試用的假設日期，不代表真實假日
-    expect(pickDayType({ date: '2026-12-25', weekday: 5 }, [...two], holidays)).toBe('holiday')
-    expect(pickDayType({ date: '2026-12-25', weekday: 5 }, [...three], holidays)).toBe('sunday')
+  // 測試用的假設日期，不代表真實假日
+  const cal = { holidays: new Set(['2030-01-04', '2030-01-05']), workdays: new Set(['2030-01-12']) }
+  it('平日的國定假日', () => {
+    expect(pickDayType({ date: '2030-01-04', weekday: 5 }, [...two], cal)).toBe('holiday')
+    expect(pickDayType({ date: '2030-01-04', weekday: 5 }, [...three], cal)).toBe('sunday')
+  })
+  it('週六的國定假日：分週六／週日的路線用週日班表', () => {
+    expect(pickDayType({ date: '2030-01-05', weekday: 6 }, [...three], cal)).toBe('sunday')
+    expect(pickDayType({ date: '2030-01-05', weekday: 6 }, [...two], cal)).toBe('holiday')
+  })
+  it('週末補班日用平日班表', () => {
+    expect(pickDayType({ date: '2030-01-12', weekday: 6 }, [...two], cal)).toBe('weekday')
+    expect(pickDayType({ date: '2030-01-12', weekday: 6 }, [...three], cal)).toBe('weekday')
   })
 })

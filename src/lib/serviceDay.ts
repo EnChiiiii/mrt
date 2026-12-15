@@ -51,17 +51,30 @@ export function getServiceDay(now: Date): ServiceDayInfo {
   }
 }
 
+export interface HolidayCalendar {
+  /** 國定假日、補假（YYYY-MM-DD） */
+  holidays: ReadonlySet<string>
+  /** 週末補班日（YYYY-MM-DD） */
+  workdays: ReadonlySet<string>
+}
+
+const EMPTY: HolidayCalendar = { holidays: new Set(), workdays: new Set() }
+
 /**
- * 依營運日決定要看哪一種班表。
- * available：這條線有的班表類型。holidays：國定假日日期集合（YYYY-MM-DD）。
+ * 依營運日決定要看哪一種班表。available：這條線有的班表類型。
+ * - 國定假日：假日班表；分週六／週日的路線用週日班表（TDX 的「週日」班表含國定假日）
+ * - 週末補班日：平日班表（待驗證，見 docs/decisions.md）
  */
 export function pickDayType(
   day: Pick<ServiceDayInfo, 'date' | 'weekday'>,
   available: DayTypeId[],
-  holidays: ReadonlySet<string> = new Set(),
+  calendar: HolidayCalendar = EMPTY,
 ): DayTypeId {
-  const isHoliday = holidays.has(day.date)
-  if (available.includes('saturday') || available.includes('sunday')) {
+  const isHoliday = calendar.holidays.has(day.date)
+  const isWorkday = calendar.workdays.has(day.date)
+  const split = available.includes('saturday') || available.includes('sunday')
+  if (isWorkday && !isHoliday) return 'weekday'
+  if (split) {
     if (isHoliday || day.weekday === 0) return 'sunday'
     if (day.weekday === 6) return 'saturday'
     return 'weekday'

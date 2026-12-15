@@ -4,31 +4,34 @@ import { BottomSheet, type SheetSnap } from './components/BottomSheet.tsx'
 import { MetroMap, type MetroMapHandle } from './components/MetroMap.tsx'
 import { SearchBar } from './components/SearchBar.tsx'
 import { StationPanel } from './components/StationPanel.tsx'
-import { demoLineSchedule, demoTravel, IS_DEMO, type DemoScenario } from './demo/demoData.ts'
+import { demoTravel, IS_DEMO } from './demo/demoData.ts'
+import { HOLIDAY_CALENDAR, HOLIDAY_COVERAGE, holidayCovered } from './lib/holidays.ts'
+import { buildLineSchedule } from './lib/schedule.ts'
 import { getServiceDay, pickDayType, type DayTypeId } from './lib/serviceDay.ts'
 import { readJson, writeJson } from './lib/storage.ts'
 import type { Network } from './types/network.ts'
+import type { TimetableFile } from './types/timetable.ts'
 
 const PINS_KEY = 'mrt.pins.v1'
 const DESKTOP_QUERY = '(min-width: 900px)'
 
-type LoadState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; network: Network }
+type LoadState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
 
-function useNetwork(): LoadState {
-  const [state, setState] = useState<LoadState>({ status: 'loading' })
+function useJson<T>(file: string): LoadState<T> {
+  const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   useEffect(() => {
     let alive = true
-    fetch(`${import.meta.env.BASE_URL}data/network.json`)
+    fetch(`${import.meta.env.BASE_URL}data/${file}`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.json() as Promise<Network>
+        return r.json() as Promise<T>
       })
-      .then((network) => alive && setState({ status: 'ready', network }))
+      .then((data) => alive && setState({ status: 'ready', data }))
       .catch((e: Error) => alive && setState({ status: 'error', message: e.message }))
     return () => {
       alive = false
     }
-  }, [])
+  }, [file])
   return state
 }
 
@@ -44,16 +47,12 @@ function useNow(): Date {
 
 export default function App() {
   const params = new URLSearchParams(window.location.search)
-  const [scenario, setScenario] = useState<DemoScenario>(() => {
-    const d = params.get('demo')
-    return d === 'loading' || d === 'nodata' ? d : 'normal'
-  })
-  const load = useNetwork()
-  const state: LoadState = scenario === 'loading' ? { status: 'loading' } : load
+  const state = useJson<Network>('network.json')
+  const timetable = useJson<TimetableFile>('timetable.json')
 
   return (
     <div className="app">
-      {IS_DEMO && <DemoBanner scenario={scenario} onChange={setScenario} />}
+      {IS_DEMO && <DemoBanner />}
       {state.status === 'loading' && (
         <div className="screen-state" role="status">
           <div className="spinner" aria-hidden="true" />
@@ -69,34 +68,30 @@ export default function App() {
         </div>
       )}
       {state.status === 'ready' && (
-        <Main network={state.network} scenario={scenario} initialStation={params.get('s')} />
+        <Main network={state.data} timetable={timetable} initialStation={params.get('s')} />
       )}
     </div>
   )
 }
 
-function DemoBanner({ scenario, onChange }: { scenario: DemoScenario; onChange: (s: DemoScenario) => void }) {
-  const items: [DemoScenario, string][] = [
-    ['normal', '正常'],
-    ['loading', '載入中'],
-    ['nodata', '無資料'],
-  ]
+function DemoBanner() {
   return (
     <div className="demo-banner" role="note">
       <strong>示意資料</strong>
-      <span className="demo-banner__text">時刻與分鐘數都是假的</span>
-      <span className="demo-banner__switch" role="radiogroup" aria-label="示意情境">
-        {items.map(([k, label]) => (
-          <button key={k} type="button" role="radio" aria-checked={scenario === k} className={scenario === k ? 'on' : ''} onClick={() => onChange(k)}>
-            {label}
-          </button>
-        ))}
-      </span>
+      <span className="demo-banner__text">「到各站」分鐘數還是假資料（88）</span>
     </div>
   )
 }
 
-function Main({ network, scenario, initialStation }: { network: Network; scenario: DemoScenario; initialStation: string | null }) {
+function Main({
+  network,
+  timetable,
+  initialStation,
+}: {
+  network: Network
+  timetable: LoadState<TimetableFile>
+  initialStation: string | null
+}) {
   const mapRef = useRef<MetroMapHandle>(null)
   const validInitial = initialStation && network.stations.some((s) => s.id === initialStation) ? initialStation : null
   const [originId, setOriginId] = useState<string | null>(validInitial)
@@ -141,16 +136,28 @@ function Main({ network, scenario, initialStation }: { network: Network; scenari
   }, [validInitial, focusOnMap])
 
   const serviceDay = getServiceDay(now)
-  const lineSchedule = useMemo(() => {
-    if (!code) return null
-    const base = demoLineSchedule(network, code.code, code.lineId, true, scenario)
-    const today = pickDayType(serviceDay, base.dayTypes)
-    const selected = dayOverride && base.dayTypes.includes(dayOverride) ? dayOverride : today
-    const schedule = demoLineSchedule(network, code.code, code.lineId, selected === today, scenario)
-    return { schedule, today, selected }
-  }, [network, code, scenario, dayOverride, serviceDay.date, serviceDay.weekday]) // eslint-disable-line react-hooks/exhaustive-deps
+  const nameOf = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const s of network.stations) for (const c of s.codes) m.set(c.code, s.nameZh)
+    return (c: string) => m.get(c) ?? c
+  }, [network])
 
-  const travel = useMemo(() => (originId ? demoTravel(network, originId, scenario) : []), [network, originId, scenario])
+  const lineSchedule = useMemo(() => {
+    if (!code || timetable.status !== 'ready') return null
+    const tt = timetable.data.stations[code.code]
+    const dayTypes = tt?.dayTypes ?? []
+    const today = pickDayType(serviceDay, dayTypes, HOLIDAY_CALENDAR)
+    const selected = dayOverride && dayTypes.includes(dayOverride) ? dayOverride : today
+    const schedule = buildLineSchedule(code.code, tt, {
+      day: selected,
+      isToday: selected === today,
+      now: serviceDay.minutes,
+      nameOf,
+    })
+    return { schedule, today, selected }
+  }, [code, timetable, dayOverride, serviceDay.date, serviceDay.weekday, serviceDay.minutes, nameOf]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const travel = useMemo(() => (originId ? demoTravel(network, originId) : []), [network, originId])
   const minutes = useMemo(() => (originId ? new Map(travel.map((t) => [t.stationId, t.minutes])) : null), [originId, travel])
 
   const togglePin = () => {
@@ -202,16 +209,22 @@ function Main({ network, scenario, initialStation }: { network: Network; scenari
         onClose={() => setSheetOpen(false)}
         label={station ? `${station.nameZh} 車站資訊` : '車站資訊'}
       >
-        {station && code && lineSchedule && (
+        {station && code && (
           <StationPanel
             network={network}
             station={station}
             lineCode={code.code}
             onLineChange={setLineCode}
-            dayType={lineSchedule.selected}
-            todayType={lineSchedule.today}
+            dayType={lineSchedule?.selected ?? 'weekday'}
+            todayType={lineSchedule?.today ?? 'weekday'}
             onDayTypeChange={setDayOverride}
-            schedule={lineSchedule.schedule}
+            schedule={lineSchedule?.schedule ?? null}
+            scheduleError={timetable.status === 'error' ? timetable.message : null}
+            holidayNote={
+              holidayCovered(serviceDay.date)
+                ? null
+                : `國定假日資料只到 ${HOLIDAY_COVERAGE.to}，之後的國定假日不會自動切換成假日班表。`
+            }
             travel={travel}
             pinned={pins.includes(station.id)}
             onTogglePin={togglePin}
