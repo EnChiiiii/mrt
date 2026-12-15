@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "download-data": "node scripts/download.ts",
+    "inspect-data": "node scripts/inspect-raw.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
