@@ -19,46 +19,6 @@
   overflow: hidden;
 }
 
-/* ---------- 示意資料橫幅 ---------- */
-.demo-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  background: var(--demo-bg);
-  color: var(--demo-text);
-  font-size: 13px;
-  flex-wrap: nowrap;
-}
-.demo-banner__text {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.demo-banner__switch {
-  margin-left: auto;
-}
-.demo-banner__switch {
-  display: inline-flex;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  overflow: hidden;
-}
-.demo-banner__switch button {
-  border: 0;
-  background: transparent;
-  padding: 2px 7px;
-  min-height: 28px;
-  cursor: pointer;
-}
-.demo-banner__switch button.on {
-  background: var(--demo-text);
-  color: var(--demo-bg);
-  font-weight: 700;
-}
-
 /* ---------- 載入中、錯誤 ---------- */
 .screen-state {
   flex: 1;

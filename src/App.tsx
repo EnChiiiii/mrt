@@ -4,8 +4,8 @@ import { BottomSheet, type SheetSnap } from './components/BottomSheet.tsx'
 import { MetroMap, type MetroMapHandle } from './components/MetroMap.tsx'
 import { SearchBar } from './components/SearchBar.tsx'
 import { StationPanel } from './components/StationPanel.tsx'
-import { demoTravel, IS_DEMO } from './demo/demoData.ts'
 import { HOLIDAY_CALENDAR, HOLIDAY_COVERAGE, holidayCovered } from './lib/holidays.ts'
+import { buildGraph, travelFrom } from './lib/routing.ts'
 import { buildLineSchedule } from './lib/schedule.ts'
 import { getServiceDay, pickDayType, type DayTypeId } from './lib/serviceDay.ts'
 import { readJson, writeJson } from './lib/storage.ts'
@@ -52,7 +52,6 @@ export default function App() {
 
   return (
     <div className="app">
-      {IS_DEMO && <DemoBanner />}
       {state.status === 'loading' && (
         <div className="screen-state" role="status">
           <div className="spinner" aria-hidden="true" />
@@ -70,15 +69,6 @@ export default function App() {
       {state.status === 'ready' && (
         <Main network={state.data} timetable={timetable} initialStation={params.get('s')} />
       )}
-    </div>
-  )
-}
-
-function DemoBanner() {
-  return (
-    <div className="demo-banner" role="note">
-      <strong>示意資料</strong>
-      <span className="demo-banner__text">「到各站」分鐘數還是假資料（88）</span>
     </div>
   )
 }
@@ -157,7 +147,9 @@ function Main({
     return { schedule, today, selected }
   }, [code, timetable, dayOverride, serviceDay.date, serviceDay.weekday, serviceDay.minutes, nameOf]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const travel = useMemo(() => (originId ? demoTravel(network, originId) : []), [network, originId])
+  const graph = useMemo(() => buildGraph(network), [network])
+  const travelAll = useMemo(() => (originId ? travelFrom(graph, originId) : []), [graph, originId])
+  const travel = useMemo(() => travelAll.filter((t) => t.stationId !== originId), [travelAll, originId])
   const minutes = useMemo(() => (originId ? new Map(travel.map((t) => [t.stationId, t.minutes])) : null), [originId, travel])
 
   const togglePin = () => {

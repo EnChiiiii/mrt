@@ -16,8 +16,6 @@
   --first-bg: #ddf3e6;
   --last: #a3141f;
   --last-bg: #fde3e5;
-  --demo-bg: #ffe066;
-  --demo-text: #3d2e00;
   --shadow: 0 6px 24px rgb(0 0 0 / 0.14);
 
   /* 路線色：TDX 提供的 LineColor */
@@ -56,8 +54,6 @@
     --first-bg: #12382a;
     --last: #ff9aa2;
     --last-bg: #44161c;
-    --demo-bg: #5c4a00;
-    --demo-text: #fff1b8;
     --shadow: 0 6px 24px rgb(0 0 0 / 0.5);
 
     /* 深色背景上，深藍、深綠、紅、棕調亮，維持對比 */

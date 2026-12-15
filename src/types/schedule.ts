@@ -55,9 +55,18 @@ export interface TravelResult {
   fewestTransfers: TravelPlan | null
 }
 
+/** 走法的一段：搭車或轉乘 */
+export type TravelLeg =
+  | { kind: 'ride'; lineId: string; routeId: string; from: string; to: string; stops: number; headsign: string }
+  | { kind: 'transfer'; from: string; to: string; minutes: number; onSite: boolean }
+
 export interface TravelPlan {
+  /** 進位後的分鐘數 */
   minutes: number
+  /** 計算用的秒數 */
+  seconds: number
   transfers: number
-  /** 路線說明，例如「搭 板南線 往南港展覽館 → 忠孝復興 轉 文湖線」 */
+  /** 給人看的說明 */
   steps: string[]
+  legs: TravelLeg[]
 }
