@@ -1,111 +1,104 @@
+/* 全站基本樣式與配色變數（淺色／深色） */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --bg: #eef1f4;
+  --map-bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --text: #16191d;
+  --muted: #555e69;
+  --border: #d5dae1;
+  --accent: #0b5cc0;
+  --accent-text: #ffffff;
+  --warn-bg: #fff4e0;
+  --warn-text: #7a3d00;
+  --danger-text: #a3141f;
+  --first: #0b6b3a;
+  --first-bg: #ddf3e6;
+  --last: #a3141f;
+  --last-bg: #fde3e5;
+  --demo-bg: #ffe066;
+  --demo-text: #3d2e00;
+  --shadow: 0 6px 24px rgb(0 0 0 / 0.14);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* 路線色：TDX 提供的 LineColor */
+  --c-BL: #0a59ae;
+  --c-BR: #b57a25;
+  --c-G: #107547;
+  --c-O: #f5a818;
+  --c-R: #d90023;
+  --c-Y: #fedb00;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
   color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--text);
   background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+    --bg: #0d1014;
+    --map-bg: #12161b;
+    --surface: #1a1f26;
+    --surface-2: #232a33;
+    --text: #e9edf2;
+    --muted: #a5afbb;
+    --border: #333c47;
+    --accent: #7ab6ff;
+    --accent-text: #0d1014;
+    --warn-bg: #3a2a10;
+    --warn-text: #ffd59a;
+    --danger-text: #ff9aa2;
+    --first: #7ee2a8;
+    --first-bg: #12382a;
+    --last: #ff9aa2;
+    --last-bg: #44161c;
+    --demo-bg: #5c4a00;
+    --demo-text: #fff1b8;
+    --shadow: 0 6px 24px rgb(0 0 0 / 0.5);
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+    /* 深色背景上，深藍、深綠、紅、棕調亮，維持對比 */
+    --c-BL: #4a92e6;
+    --c-BR: #d39a4a;
+    --c-G: #35b077;
+    --c-R: #ff4d61;
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
 body {
-  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+button {
+  font: inherit;
+  color: inherit;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }

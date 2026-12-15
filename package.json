@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "download-data": "node scripts/download.ts",
-    "inspect-data": "node scripts/inspect-raw.ts"
+    "inspect-data": "node scripts/inspect-raw.ts",
+    "dev:phone": "vite --host",
+    "build-network": "node scripts/build-network.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
