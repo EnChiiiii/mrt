@@ -65,6 +65,15 @@ export function classifyDay(d: ServiceDay, where: string, errors: string[]): Day
   return tag.id
 }
 
+/**
+ * 使用者決定（2026-12-16）：環狀線假日往大坪林，時刻表在末班之後多出的班次拿掉。
+ * 原因：官網時刻表 PDF 和 TDX 首末班資料的末班一致（頭前庄 00:04），TDX 時刻表卻多出幾班，
+ * 而且各站前後接不起來（見 docs/check-times.md）。這裡以 TDX 首末班資料的末班為上限。
+ */
+const TRIM_AFTER_FIRSTLAST_LAST: { system: string; lineId: string; dest: string; day: DayTypeId }[] = [
+  { system: 'NTMC', lineId: 'Y', dest: 'Y07', day: 'holiday' },
+]
+
 const encode = (sorted: number[]) => sorted.map((v, i) => (i === 0 ? v : v - sorted[i - 1]))
 const date = (iso: string) => iso.slice(0, 10)
 
@@ -77,6 +86,9 @@ export function buildTimetable(network: Network, errors: string[], notes: string
     const tt = loadRaw<RawTimetable>(system, 'StationTimeTable').rows.filter((r) => lineIds.includes(r.LineID))
     const linesWithTimetable = new Set(tt.map((r) => r.LineID))
     const ttDate = tt.length ? date(tt.map((r) => r.SrcUpdateTime).sort().at(-1)!) : ''
+
+    const fl = loadRaw<RawFirstLast>(system, 'FirstLastTimetable').rows
+    const trimRules = TRIM_AFTER_FIRSTLAST_LAST.filter((t) => t.system === system)
 
     // 逐班時刻
     const acc = new Map<string, Map<DayTypeId, number[]>>() // code|dest -> day -> times
@@ -124,9 +136,22 @@ export function buildTimetable(network: Network, errors: string[], notes: string
       const dir: TimetableDirection = { dest, direction: meta.direction, shortTurn: meta.shortTurn, days: {} }
       for (const [day, times] of byDay) {
         const sorted = [...times].sort((a, b) => a - b)
-        const uniq = sorted.filter((v, i) => i === 0 || v !== sorted[i - 1])
+        let uniq = sorted.filter((v, i) => i === 0 || v !== sorted[i - 1])
         if (uniq.length !== sorted.length) {
           notes.push(`${code}→${dest} ${day}：不同行駛路線有 ${sorted.length - uniq.length} 個相同發車時刻，合併為一班`)
+        }
+        if (trimRules.some((t) => t.lineId === lineId && t.dest === dest && t.day === day)) {
+          const row = fl.find((r) => r.StationID === code && r.DestinationStaionID === dest)
+          const last = row ? toServiceMinutes(row.LastTrainTime) : null
+          if (last === null) errors.push(`${code}→${dest} ${day}：要以首末班資料修正末班，但找不到首末班資料`)
+          else {
+            const removed = uniq.filter((t) => t > last)
+            if (removed.length) {
+              const fmt = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+              notes.push(`${code}→${dest} ${day}：依首末班資料末班 ${fmt(last)}，拿掉之後的 ${removed.length} 班（${removed.map(fmt).join('、')}）`)
+              uniq = uniq.filter((t) => t <= last)
+            }
+          }
         }
         dir.days[day] = encode(uniq)
       }
@@ -134,7 +159,6 @@ export function buildTimetable(network: Network, errors: string[], notes: string
     }
 
     // 只有班距的路線：首末班取 FirstLastTimetable，班距取 Frequency
-    const fl = loadRaw<RawFirstLast>(system, 'FirstLastTimetable').rows
     const freq = loadRaw<RawFrequency>(system, 'Frequency').rows
     for (const lineId of lineIds.filter((l) => !linesWithTimetable.has(l))) {
       const headways: Partial<Record<DayTypeId, Headway[]>> = {}
