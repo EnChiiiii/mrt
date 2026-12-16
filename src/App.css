@@ -623,7 +623,7 @@
   color: var(--muted);
 }
 
-/* 接下來 3 班 */
+/* 即將發車（接下來 3 班） */
 .next {
   list-style: none;
   margin: 0;

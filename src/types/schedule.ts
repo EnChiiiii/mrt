@@ -24,7 +24,7 @@ export interface DirectionSchedule {
   direction: 0 | 1
   first: string | null
   last: string | null
-  /** 接下來 3 班；只有查看今天適用的班表時才有 */
+  /** 即將發車（接下來 3 班）；只有查看今天適用的班表時才有 */
   next: string[] | null
   /** 末班車倒數：60 分鐘內給分鐘數；已開出為 'departed'；其他為 null */
   lastCountdown: number | 'departed' | null
