@@ -152,9 +152,6 @@ function ScheduleSections({
 
       {schedule.status === 'timetable' && isToday && <NextTrains directions={schedule.directions} />}
       {schedule.status === 'timetable' && isToday && <LastCountdown directions={schedule.directions} />}
-      {schedule.status === 'timetable' && !isToday && (
-        <p className="note">正在查看{DAY_TYPE_LABEL[dayType]}班表，所以不顯示「接下來 3 班」。</p>
-      )}
 
       {schedule.status === 'timetable' && <FullTimetable directions={schedule.directions} />}
       {schedule.status === 'frequency' && <Frequency schedule={schedule} />}

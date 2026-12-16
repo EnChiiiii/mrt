@@ -111,7 +111,6 @@ function Main({
   })
   const now = useNow()
   const online = useOnline()
-  const [dense, setDense] = useState(false)
 
   const station = originId ? network.stations.find((s) => s.id === originId) ?? null : null
   const code = station ? (station.codes.find((c) => c.code === lineCode) ?? station.codes[0]) : null
@@ -185,7 +184,6 @@ function Main({
           originId={originId}
           minutes={minutes}
           onSelect={select}
-          onDenseChange={setDense}
         />
         <div className="overlay-top">
           <SearchBar network={network} pins={pins} onSelect={select} />
@@ -202,15 +200,8 @@ function Main({
               離線中：顯示上次存下的時刻表
             </p>
           )}
-          {dense && <p className="map-hint">車站太密時，點一下會先放大</p>}
         </div>
         <div className="map-controls">
-          <button type="button" className="map-btn" aria-label="放大" onClick={() => mapRef.current?.zoomBy(1.4)}>
-            ＋
-          </button>
-          <button type="button" className="map-btn" aria-label="縮小" onClick={() => mapRef.current?.zoomBy(1 / 1.4)}>
-            －
-          </button>
           <button type="button" className="map-btn map-btn--text" aria-label="顯示整張路線圖" onClick={() => mapRef.current?.fitAll()}>
             全圖
           </button>
