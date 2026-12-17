@@ -222,14 +222,11 @@
   font-size: 20px;
   cursor: pointer;
 }
-.map-btn--text {
-  width: auto;
-  min-width: 44px;
-  padding: 0 10px;
-  font-size: 13px;
-  font-weight: 700;
-  /* iPhone 的按鈕預設內距較大，不固定橫排會變成直排的「全／圖」 */
-  white-space: nowrap;
+.map-btn--icon {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text);
 }
 
 /* ---------- 搜尋 ---------- */
