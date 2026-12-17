@@ -26,12 +26,29 @@ interface Options {
 
 const TAP_SLOP = 8
 
+/**
+ * 動畫進度（0～1）。長度 0 或以下直接算完成。
+ * iPhone 的計時只精確到 1 毫秒，第一格的時間常和開始時間相同，
+ * 不先處理長度 0 的話會算出 0 ÷ 0（不是數字），地圖位置壞掉後就再也拖不動。
+ */
+export function animationProgress(now: number, start: number, duration: number): number {
+  if (!(duration > 0)) return 1
+  const p = (now - start) / duration
+  return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 1
+}
+
+/** 位置的三個數字都是正常數字才採用。 */
+export function isValidView(v: View): boolean {
+  return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.scale) && v.scale > 0
+}
+
 export function usePanZoom(
   containerRef: React.RefObject<HTMLElement | null>,
   layerRef: React.RefObject<SVGGElement | null>,
   options: Options,
 ) {
   const view = useRef<View>({ ...options.initial })
+  const lastGood = useRef<View>({ ...options.initial })
   const opts = useRef(options)
   useLayoutEffect(() => {
     opts.current = options
@@ -39,6 +56,9 @@ export function usePanZoom(
   const animation = useRef<number | null>(null)
 
   const apply = useCallback(() => {
+    // 保險：算出無效的位置時不採用，退回上一個正常位置，避免地圖卡死
+    if (isValidView(view.current)) lastGood.current = view.current
+    else view.current = { ...lastGood.current }
     const v = view.current
     layerRef.current?.setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.scale})`)
     opts.current.onChange?.(v)
@@ -65,14 +85,14 @@ export function usePanZoom(
       const from = { ...view.current }
       const to = { ...target, scale: clampScale(target.scale) }
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      if (reduce) {
+      if (reduce || duration <= 0) {
         view.current = to
         apply()
         return
       }
       const t0 = performance.now()
       const step = (t: number) => {
-        const p = Math.min(1, (t - t0) / duration)
+        const p = animationProgress(t, t0, duration)
         const e = 1 - (1 - p) ** 3
         view.current = {
           x: from.x + (to.x - from.x) * e,
