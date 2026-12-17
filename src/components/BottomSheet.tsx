@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export type SheetSnap = 'half' | 'full'
 
@@ -19,6 +19,15 @@ export function BottomSheet({ open, snap, onSnapChange, onClose, label, children
   const [drag, setDrag] = useState<number | null>(null)
   const startY = useRef(0)
 
+  // App 切到背景時，拖到一半的狀態作廢（可能收不到手指放開的通知，面板會卡住）
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') setDrag(null)
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
+
   return (
     <aside
       className={`sheet sheet--${snap} ${open ? 'sheet--open' : ''} ${drag !== null ? 'sheet--dragging' : ''}`}
@@ -33,7 +42,11 @@ export function BottomSheet({ open, snap, onSnapChange, onClose, label, children
         onClick={() => onSnapChange(snap === 'half' ? 'full' : 'half')}
         onPointerDown={(e) => {
           startY.current = e.clientY
-          e.currentTarget.setPointerCapture(e.pointerId)
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId)
+          } catch {
+            // 有些瀏覽器在手指已放開時會拒絕，不影響拖曳
+          }
           setDrag(0)
         }}
         onPointerMove={(e) => {
@@ -51,6 +64,7 @@ export function BottomSheet({ open, snap, onSnapChange, onClose, label, children
           }
         }}
         onPointerCancel={() => setDrag(null)}
+        onLostPointerCapture={() => setDrag(null)}
       >
         <span className="sheet__grip" />
       </button>

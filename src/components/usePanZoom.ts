@@ -101,9 +101,24 @@ export function usePanZoom(
       return { x: e.clientX - r.left, y: e.clientY - r.top }
     }
 
+    /** 清掉所有手指紀錄。 */
+    const reset = () => {
+      pointers.clear()
+      start = null
+      pinch = null
+    }
+
     const onDown = (e: PointerEvent) => {
       if (animation.current) cancelAnimationFrame(animation.current)
-      el.setPointerCapture(e.pointerId)
+      // 「主要」手指代表一次新的觸碰開始，螢幕上沒有其他手指。
+      // 這時還留著的紀錄都是沒收到放開通知的舊手指（例如 iPhone 往上滑回主畫面時，
+      // 手指先碰到網頁，App 進背景後就收不到放開的通知），要清掉，否則拖曳會沒反應。
+      if (e.isPrimary) reset()
+      try {
+        el.setPointerCapture(e.pointerId)
+      } catch {
+        // 有些瀏覽器在手指已放開時會拒絕，不影響拖曳
+      }
       pointers.set(e.pointerId, local(e))
       if (pointers.size === 1) {
         start = { ...local(e), t: performance.now(), moved: false }
@@ -157,6 +172,16 @@ export function usePanZoom(
       }
     }
 
+    // 瀏覽器收回這根手指的追蹤（而且沒有送來放開或取消）：當作取消，但不算點擊
+    const onLost = (e: PointerEvent) => {
+      if (pointers.has(e.pointerId)) onUp(new PointerEvent('pointercancel', { pointerId: e.pointerId }))
+    }
+
+    // App 切到背景或網頁被暫停：手指紀錄全部作廢
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') reset()
+    }
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const p = local(e)
@@ -169,13 +194,21 @@ export function usePanZoom(
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
+    el.addEventListener('lostpointercapture', onLost)
     el.addEventListener('wheel', onWheel, { passive: false })
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', reset)
+    window.addEventListener('blur', reset)
     return () => {
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('lostpointercapture', onLost)
       el.removeEventListener('wheel', onWheel)
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', reset)
+      window.removeEventListener('blur', reset)
     }
   }, [containerRef, apply, zoomAt, animateTo])
 
